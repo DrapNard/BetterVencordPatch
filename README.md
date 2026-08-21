@@ -12,6 +12,7 @@ Vencord doesn't automatically patch itself when Discord updates, so BetterVencor
 # Installing BetterVencordPatch
 Download and run INSTALLER.exe or INSTALLER from the latest release, depending on your OS.</br>
 On macOS, you must run `chmod +x` to make the installer executable.</br>
+On Linux, install from source (Arch, Debian, and Fedora Discord installs are supported).</br>
 All the required files will be downloaded for you.
 
 ## Installing from Source
@@ -29,6 +30,7 @@ Make sure not to put quotes around any arguments.
 You can use these commands to build the Vencord Installer (arguments explained below):
 - Windows: `go build -ldflags="-H=windowsgui -X main.branch=BRANCH -X main.patchOpenAsar=USE_OPEN_ASAR -X main.sendSuccessNotifications=SEND_SUCCESS_NOTIFICATIONS" --tags cli`
 - macOS: `go build -ldflags="-X main.branch=BRANCH -X main.patchOpenAsar=USE_OPEN_ASAR -X main.sendSuccessNotifications=SEND_SUCCESS_NOTIFICATIONS" --tags cli`
+- Linux: `go build -ldflags="-X main.branch=BRANCH -X main.patchOpenAsar=USE_OPEN_ASAR -X main.sendSuccessNotifications=SEND_SUCCESS_NOTIFICATIONS" --tags cli`
 - Windows (simplified): `go build -ldflags="-H=windowsgui" --tags cli`
 - macOS (simplified): `go build --tags cli`
 

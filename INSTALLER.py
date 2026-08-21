@@ -14,7 +14,8 @@ end = "\033[0m"
 paths = {
     "installer": {
         "Windows": os.path.expanduser("~\\AppData\\Local\\BetterVencordPatch\\"),
-        "Darwin": "/Applications/VencordInstaller.app"
+        "Darwin": "/Applications/VencordInstaller.app",
+        "Linux": os.path.expanduser("~/.local/share/BetterVencordPatch/vencordinstaller")
     },
     "autopatcher": {
         "Windows": os.path.expanduser("~\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\autovencordpatch.exe"),
@@ -73,6 +74,9 @@ def install_gh(op):
     published_timestamp = datetime.fromisoformat(releases[0]["published_at"])
     print("This installer will download the latest files from GitHub Releases.")
     print(f"Latest available version: {bvp_version} (released {published_timestamp})")
+    if op == "Linux":
+        input("GitHub Releases installation isn't available on Linux yet. Use source installation instead.")
+        return
     autopatch = input("\nAutomatically patch Discord with Vencord through updates (y/N)? ").lower().strip() == "y"
     openasar = input("Patch OpenAsar (y/N)? ").lower().strip() == "y"
 
@@ -142,7 +146,11 @@ def install(op):
         input("This branch of Discord doesn't exist.")
         exit()
     openasar = input("Patch this branch of Discord with OpenAsar (y/N)? ").lower().strip() == "y"
-    use_autopatch = input("Patch this branch of Discord through updates (y/N)? ").lower().strip() == "y"
+    use_autopatch = False
+    if op in ["Windows", "Darwin"]:
+        use_autopatch = input("Patch this branch of Discord through updates (y/N)? ").lower().strip() == "y"
+    else:
+        print("Auto-patching is not currently supported on Linux and will be skipped.")
     send_success_notifications = input("Send notifications on success (y/N)? ").lower().strip() == "y"
 
     clear()
@@ -219,6 +227,18 @@ def install(op):
             init_plist()
             subprocess.run(["open", "/Applications/VencordInstaller.app"])
             print("done")
+    elif op == "Linux":
+        installer_path = paths["installer"][op]
+        os.makedirs(os.path.dirname(installer_path), exist_ok=True)
+        os.chdir("./installer/")
+        print("Building vencordinstaller...", end=" ", flush=True)
+        subprocess.run(["go", "mod", "tidy"])
+        subprocess.run(["go", "build", f"-ldflags=-X main.branch={branch} -X main.patchOpenAsar={str(openasar).lower()} -X main.sendSuccessNotifications={str(send_success_notifications).lower()}", "--tags", "cli"])
+        if os.path.exists(installer_path):
+            os.remove(installer_path)
+        os.rename("vencordinstaller", installer_path)
+        subprocess.run(["chmod", "+x", installer_path])
+        print("done")
 
     input("\nSuccessfully installed BetterVencordPatch!")
 
@@ -227,8 +247,12 @@ def uninstall(op):
     print(f"{gold}[BetterVencordPatch Installer]{end}")
     input("Press ENTER to confirm uninstallation.")
 
-    if os.path.exists(paths["installer"][op]):
-        shutil.rmtree(paths["installer"][op])
+    installer_path = paths["installer"][op]
+    if os.path.exists(installer_path):
+        if os.path.isdir(installer_path):
+            shutil.rmtree(installer_path)
+        else:
+            os.remove(installer_path)
         print("\nRemoved the Vencord Installer")
     else:
         print("\nSkipped uninstalling the Vencord Installer as it doesn't exist")
@@ -256,7 +280,7 @@ def uninstall(op):
 
 def main():
     op = platform.system()
-    if platform.system() not in ["Windows", "Darwin"]:
+    if platform.system() not in ["Windows", "Darwin", "Linux"]:
         clear()
         print(f"{gold}[BetterVencordPatch Installer]{end}")
         input("This operating system isn't currently supported by the installer.")
